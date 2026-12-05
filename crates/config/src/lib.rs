@@ -3115,3 +3115,54 @@ mod issue_regressions {
         ])).is_err());
     }
 }
+
+// ── #576: format_xlm tests ────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod format_xlm_tests {
+    use super::format_xlm;
+
+    #[test]
+    fn whole_xlm_amounts_have_no_decimal_point() {
+        assert_eq!(format_xlm(0), "0");
+        assert_eq!(format_xlm(10_000_000), "1");
+        assert_eq!(format_xlm(10_000_000_000), "1000");
+        assert_eq!(format_xlm(1_000_000_000_000_000_000), "100000000000");
+    }
+
+    #[test]
+    fn fractional_amounts_are_formatted_correctly() {
+        // 0.5 XLM
+        assert_eq!(format_xlm(5_000_000), "0.5");
+        // 0.1 XLM
+        assert_eq!(format_xlm(1_000_000), "0.1");
+        // 1.5 XLM
+        assert_eq!(format_xlm(15_000_000), "1.5");
+        // 0.0000001 XLM (1 stroop — smallest possible unit)
+        assert_eq!(format_xlm(1), "0.0000001");
+        // 1.0000001 XLM
+        assert_eq!(format_xlm(10_000_001), "1.0000001");
+    }
+
+    #[test]
+    fn trailing_fractional_zeros_are_trimmed() {
+        // 1.5000000 → "1.5", not "1.5000000"
+        assert_eq!(format_xlm(15_000_000), "1.5");
+        // 1.0100000 → "1.01"
+        assert_eq!(format_xlm(10_100_000), "1.01");
+        // 1.0010000 → "1.001"
+        assert_eq!(format_xlm(10_010_000), "1.001");
+        // 1.1234560 → "1.123456"
+        assert_eq!(format_xlm(11_234_560), "1.123456");
+    }
+
+    #[test]
+    fn all_seven_fractional_digits_are_preserved_when_nonzero() {
+        // 1.0000001 XLM — only the last stroop digit is set
+        assert_eq!(format_xlm(10_000_001), "1.0000001");
+        // 0.0000001 XLM — pure sub-stroop precision
+        assert_eq!(format_xlm(1), "0.0000001");
+        // 0.1234567 XLM
+        assert_eq!(format_xlm(1_234_567), "0.1234567");
+    }
+}
